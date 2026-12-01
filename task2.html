@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<!-- saved from url=(0053)file:///C:/Users/BAB%20AL%20SAFA/Downloads/index.html -->
+<html lang="ar" dir="rtl"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>محلل درجات الطلاب المتعثرين</title>
+<link href="./task2_files/bootstrap.rtl.min.css" rel="stylesheet">
+<link href="./task2_files/css2" rel="stylesheet">
+<style>
+  :root { --ink:#1d2a44; --paper:#f6f4ef; --pen:#c8372d; --line:#d9d4c7; }
+  body { font-family:'Tajawal',Tahoma,Arial,sans-serif; background:var(--paper); color:var(--ink); }
+  .page-title { font-weight:800; font-size:clamp(1.6rem,4vw,2.4rem); border-bottom:3px solid var(--pen); display:inline-block; padding-bottom:.25rem; }
+  .panel { background:#fff; border:1px solid var(--line); border-radius:.5rem; padding:1.25rem; height:100%; }
+  .panel h2 { font-size:1.15rem; font-weight:700; margin-bottom:1rem; }
+  .btn-ink { background:var(--ink); color:#fff; font-weight:700; }
+  .btn-ink:hover { background:#10192d; color:#fff; }
+  .table thead th { background:var(--ink); color:#fff; font-weight:500; }
+  .new-avg { color:var(--pen); font-weight:800; }
+  .old-avg { text-decoration:line-through; color:#777; }
+  .form-control:focus { border-color:var(--ink); box-shadow:0 0 0 .2rem rgba(29,42,68,.2); }
+</style>
+</head>
+<body>
+<main class="container py-4 py-md-5">
+  <h1 class="page-title mb-4">محلل درجات الطلاب المتعثرين</h1>
+
+  <div class="row g-4 mb-4">
+    <!-- Form -->
+    <div class="col-lg-4">
+      <div class="panel">
+        <h2>إضافة طالب</h2>
+        <form id="studentForm" novalidate="">
+          <div class="mb-3">
+            <label for="studentId" class="form-label">رقم الطالب (ID)</label>
+            <input type="text" id="studentId" class="form-control" placeholder="مثال: 1001" required="">
+          </div>
+          <div class="mb-3">
+            <label for="studentAvg" class="form-label">متوسط الدرجات (Average)</label>
+            <input type="number" id="studentAvg" class="form-control" placeholder="من 0 إلى 100" min="0" max="100" step="0.01" required="">
+          </div>
+          <div id="formError" class="alert alert-danger py-2 d-none" role="alert"></div>
+          <button type="submit" class="btn btn-ink w-100">إضافة الطالب</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- All students -->
+    <div class="col-lg-8">
+      <div class="panel">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h2 class="mb-0">قائمة الطلاب</h2>
+          <button id="clearBtn" class="btn btn-outline-secondary btn-sm">مسح القائمة</button>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-striped align-middle mb-0">
+            <thead><tr><th>رقم الطالب</th><th>متوسط الدرجات</th><th>الحالة</th></tr></thead>
+            <tbody id="studentsBody"><tr><td>1001</td><td>42</td><td><span class="badge text-bg-warning">متعثر</span></td></tr><tr><td>1002</td><td>47</td><td><span class="badge text-bg-warning">متعثر</span></td></tr><tr><td>1003</td><td>55</td><td><span class="badge text-bg-success">ناجح</span></td></tr><tr><td>1004</td><td>35</td><td><span class="badge text-bg-danger">راسب</span></td></tr></tbody>
+          </table>
+        </div>
+        <p id="emptyMsg" class="text-muted text-center my-3 d-none">لم تتم إضافة أي طالب بعد. أدخل البيانات من النموذج.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Results -->
+  <section class="panel">
+    <h2>الطلاب المتعثرون (المتوسط من 40 إلى 49)</h2>
+    <div class="table-responsive">
+      <table class="table table-bordered align-middle mb-0">
+        <thead>
+          <tr><th>رقم الطالب</th><th>المتوسط الحالي</th><th>درجات الرأفة</th><th>المتوسط الجديد</th><th>ملاحظة</th></tr>
+        </thead>
+        <tbody id="resultsBody"><tr><td>1001</td><td class="old-avg">42</td><td>+5</td><td class="new-avg">47</td><td>تمت إضافة الرأفة كاملة</td></tr><tr><td>1002</td><td class="old-avg">47</td><td>+3</td><td class="new-avg">50</td><td>تم تقييد المتوسط عند 50</td></tr></tbody>
+      </table>
+    </div>
+    <p id="resultsMsg" class="text-muted text-center my-3 d-none">لا يوجد طلاب متعثرون حتى الآن.</p>
+    <p class="small text-muted mb-0 mt-3">تُضاف 5 درجات رأفة لكل طالب متعثر، ولا يتجاوز المتوسط النهائي 50.</p>
+  </section>
+</main>
+
+<script>
+  const students = [];
+  const GRACE = 5, MAX_AVG = 50;
+
+  const form = document.getElementById('studentForm');
+  const idInput = document.getElementById('studentId');
+  const avgInput = document.getElementById('studentAvg');
+  const errBox = document.getElementById('formError');
+
+  function showError(msg) { errBox.textContent = msg; errBox.classList.remove('d-none'); }
+  function status(avg) {
+    if (avg >= 50) return '<span class="badge text-bg-success">ناجح</span>';
+    if (avg >= 40) return '<span class="badge text-bg-warning">متعثر</span>';
+    return '<span class="badge text-bg-danger">راسب</span>';
+  }
+
+  function render() {
+    const body = document.getElementById('studentsBody');
+    body.innerHTML = students.map(s =>
+      `<tr><td>${s.id}</td><td>${s.avg}</td><td>${status(s.avg)}</td></tr>`).join('');
+    document.getElementById('emptyMsg').classList.toggle('d-none', students.length > 0);
+
+    const struggling = students.filter(s => s.avg >= 40 && s.avg < 50);
+    document.getElementById('resultsBody').innerHTML = struggling.map(s => {
+      const newAvg = Math.min(+(s.avg + GRACE).toFixed(2), MAX_AVG);
+      const added = +(newAvg - s.avg).toFixed(2);
+      const note = (s.avg + GRACE > MAX_AVG) ? `تم تقييد المتوسط عند ${MAX_AVG}` : 'تمت إضافة الرأفة كاملة';
+      return `<tr><td>${s.id}</td><td class="old-avg">${s.avg}</td><td>+${added}</td><td class="new-avg">${newAvg}</td><td>${note}</td></tr>`;
+    }).join('');
+    document.getElementById('resultsMsg').classList.toggle('d-none', struggling.length > 0);
+  }
+
+  form.addEventListener('submit', e => {
+    e.preventDefault();
+    errBox.classList.add('d-none');
+    const id = idInput.value.trim();
+    const avg = parseFloat(avgInput.value);
+    if (!id) return showError('أدخل رقم الطالب.');
+    if (students.some(s => s.id === id)) return showError('رقم الطالب موجود بالفعل. أدخل رقمًا مختلفًا.');
+    if (isNaN(avg) || avg < 0 || avg > 100) return showError('أدخل متوسطًا صحيحًا بين 0 و 100.');
+    students.push({ id: id.replace(/[<>&"]/g, ''), avg });
+    form.reset();
+    idInput.focus();
+    render();
+  });
+
+  document.getElementById('clearBtn').addEventListener('click', () => { students.length = 0; render(); });
+  render();
+</script>
+
+
+</body></html>
