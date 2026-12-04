@@ -1,98 +1,69 @@
-// ===== 1. كلاس الطالب =====
-class Student {
-  constructor(id, name, grades, attendance) {
-    this.id = id;
-    this.name = name;
-    this.grades = grades;
-    this.attendance = attendance;
-  }
+// قواعد النجاح
+const PASS_MARK = 50;
+const MIN_ATTENDANCE = 75;
 
-  // حساب المتوسط باستخدام reduce
-  calculateAverage() {
-    const total = this.grades.reduce((sum, grade) => sum + grade, 0);
-    return total / this.grades.length;
-  }
+// دالة تحديد التقدير بالحروف
+function getGradeLetter(average) {
+  if (average >= 90) return "A";
+  if (average >= 80) return "B";
+  if (average >= 70) return "C";
+  if (average >= 60) return "D";
+  if (average >= PASS_MARK) return "E";
+  return "F";
+}
 
-  // التقدير بالحروف
-  getGrade(average) {
-    if (average >= 90) {
-      return "A";
-    } else if (average >= 80) {
-      return "B";
-    } else if (average >= 70) {
-      return "C";
-    } else if (average >= 60) {
-      return "D";
-    } else if (average >= 50) {
-      return "E";
-    } else {
-      return "F";
-    }
-  }
-
-  // النتيجة النهائية
-  getFinalResult() {
-    const average = this.calculateAverage();
-    if (average >= 50 && this.attendance >= 75) {
-      return "ناجح";
-    } else {
-      return "يحتاج مراجعة";
-    }
+// دالة تحديد النتيجة النهائية
+function getFinalResult(average, attendance) {
+  if (average >= PASS_MARK && attendance >= MIN_ATTENDANCE) {
+    return "ناجح (Pass)";
+  } else {
+    return "يحتاج مراجعة (Needs Review)";
   }
 }
 
-// ===== 3. مصفوفة الطلاب =====
-const studentsList = [
-  new Student(101, "أحمد علي", [90, 85, 95], 90),
-  new Student(102, "سارة محمود", [45, 42, 48], 80),
-  new Student(103, "محمد حسن", [40, 46, 44], 70),
-  new Student(104, "منى إبراهيم", [70, 65, 75], 85)
-];
+// ربط الزر بحدث النقر
+document.getElementById("analyzeBtn").addEventListener("click", function () {
+  // قراءة البيانات من حقول الإدخال
+  const rawG1 = document.getElementById("grade1").value.trim();
+  const rawG2 = document.getElementById("grade2").value.trim();
+  const rawG3 = document.getElementById("grade3").value.trim();
+  const rawAtt = document.getElementById("attendance").value.trim();
+  const reportBox = document.getElementById("reportBox");
 
-// ===== 5. تقرير كل طالب =====
-console.log("========== تقرير الطلاب ==========");
-studentsList.forEach((student) => {
-  const average = student.calculateAverage();
-  console.log(`الاسم: ${student.name}`);
-  console.log(`المتوسط: ${average.toFixed(2)}`);
-  console.log(`التقدير: ${student.getGrade(average)}`);
-  console.log(`النتيجة: ${student.getFinalResult()}`);
-  console.log("--------------------------------");
+  // التحقق من الحقول الفارغة
+  if (rawG1 === "" || rawG2 === "" || rawG3 === "" || rawAtt === "") {
+    reportBox.style.display = "block";
+    reportBox.innerHTML = `<p style="color: red; font-weight: bold;">من فضلك أدخل جميع الدرجات ونسبة الحضور.</p>`;
+    return;
+  }
+
+  // تحويل النصوص إلى أرقام
+  const g1 = Number(rawG1);
+  const g2 = Number(rawG2);
+  const g3 = Number(rawG3);
+  const att = Number(rawAtt);
+
+  // تخزين الدرجات في مصفوفة
+  const grades = [g1, g2, g3];
+  let total = 0;
+
+  // حساب المجموع باستخدام حلقة for
+  for (let i = 0; i < grades.length; i++) {
+    total += grades[i];
+  }
+
+  // حساب المتوسط والتقدير والنتيجة
+  const average = total / grades.length;
+  const letter = getGradeLetter(average);
+  const result = getFinalResult(average, att);
+
+  // عرض التقرير النهائي
+  reportBox.style.display = "block";
+  reportBox.innerHTML = `
+    <h4>تقرير الطالب:</h4>
+    <p>إجمالي الدرجات: <strong>${total}</strong></p>
+    <p>المتوسط: <strong>${average.toFixed(1)}</strong></p>
+    <p>التقدير: <strong>${letter}</strong></p>
+    <p>الحالة: <strong>${result}</strong></p>
+  `;
 });
-
-// ===== 4. لجنة الرأفة =====
-
-// الاستخراج
-const strugglingStudents = studentsList.filter((student) => {
-  const avg = student.calculateAverage();
-  return avg >= 40 && avg <= 49;
-});
-
-// المعالجة
-const leniencyResults = strugglingStudents.map((student) => {
-  return {
-    id: student.id,
-    name: student.name,
-    oldAverage: student.calculateAverage(),
-    newAverage: student.calculateAverage() + 5
-  };
-});
-
-// التحليل
-const totalNewAverages = leniencyResults.reduce(
-  (sum, student) => sum + student.newAverage,
-  0
-);
-
-// المتوسط مع درع الحماية
-const leniencyAverage =
-  leniencyResults.length > 0
-    ? totalNewAverages / leniencyResults.length
-    : 0;
-
-// ===== المخرجات النهائية =====
-console.log("========== الطلاب المتعثرون بعد الرأفة ==========");
-console.log(leniencyResults);
-
-console.log("========== متوسط المتعثرين بعد التعديل ==========");
-console.log(leniencyAverage.toFixed(2));
